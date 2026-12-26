@@ -11,6 +11,8 @@ import com.gregtechceu.gtceu.api.machine.trait.RecipeHandlerGroupDistinctness;
 import com.gregtechceu.gtceu.api.machine.trait.RecipeHandlerList;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.ingredient.FluidIngredient;
+import com.gregtechceu.gtceu.api.recipe.ingredient.IntCircuitIngredient;
+import com.gregtechceu.gtceu.api.recipe.ingredient.SizedIngredient;
 import shishamo_tech.common.machine.ae2.MEOversizePatternBufferPartMachine.InternalSlot;
 
 import net.minecraft.world.item.ItemStack;
@@ -163,11 +165,21 @@ public final class STInternalSlotRecipeHandler {
         private static boolean couldSlotMatchContents(InternalSlot slot,
                                                       Map<RecipeCapability<?>, List<Object>> contents) {
             List<Object> itemContents = contents.get(ItemRecipeCapability.CAP);
+            boolean hasNonCircuitItem = false;
             if (itemContents != null) {
                 Set<Item> itemTypes = slot.getItemTypes();
-                if (!itemTypes.isEmpty()) {
-                    for (Object obj : itemContents) {
-                        if (!(obj instanceof Ingredient ingredient) || ingredient.isEmpty()) continue;
+                for (Object obj : itemContents) {
+                    if (!(obj instanceof Ingredient ingredient) || ingredient.isEmpty()) continue;
+                    // the programmed circuit lives in the buffer's circuit slot, never in a
+                    // pattern slot, so it must not veto a slot here (e.g. circuit 0 recipes
+                    // whose only item input is the circuit itself)
+                    if (ingredient instanceof IntCircuitIngredient ||
+                            (ingredient instanceof SizedIngredient sized &&
+                                    sized.getInner() instanceof IntCircuitIngredient)) {
+                        continue;
+                    }
+                    hasNonCircuitItem = true;
+                    if (!itemTypes.isEmpty()) {
                         for (ItemStack stack : ingredient.getItems()) {
                             if (itemTypes.contains(stack.getItem())) return true;
                         }
@@ -175,6 +187,9 @@ public final class STInternalSlotRecipeHandler {
                 }
             }
             List<Object> fluidContents = contents.get(FluidRecipeCapability.CAP);
+            if (!hasNonCircuitItem && (fluidContents == null || fluidContents.isEmpty())) {
+                return true;
+            }
             if (fluidContents != null) {
                 Set<Fluid> fluidTypes = slot.getFluidTypes();
                 if (!fluidTypes.isEmpty()) {

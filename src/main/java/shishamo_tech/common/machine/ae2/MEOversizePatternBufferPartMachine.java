@@ -329,6 +329,7 @@ public class MEOversizePatternBufferPartMachine extends MEBusPartMachine
         var newPatternDetails = PatternDetailsHelper.decodePattern(newPattern, getLevel());
         var oldPatternDetails = detailsSlotMap.inverse().get(internalInv);
         if (newPatternDetails == null) {
+            internalInv.circuitNumber = -1;
             detailsSlotMap.inverse().remove(internalInv);
             if (oldPatternDetails != null) {
                 internalInv.refund();
@@ -460,15 +461,15 @@ public class MEOversizePatternBufferPartMachine extends MEBusPartMachine
             int circuitNumber = slot.circuitNumber;
 
             // while the machine is operating, only accept input whose circuit number matches the
-            // currently configured one
-            if (isOperating() && circuitNumber != -1 && circuitNumber != currentCircuit) {
+            // currently configured one; -1 (pattern without a circuit) and 0 are distinct states,
+            // so mixing circuit / no-circuit patterns must not leak the previous circuit number
+            if (isOperating() && circuitNumber != currentCircuit) {
                 return false;
             }
 
-            if (circuitNumber != -1) {
-                currentCircuit = circuitNumber;
-                circuitInventory.storage.setStackInSlot(0, IntCircuitBehaviour.stack(circuitNumber));
-            }
+            currentCircuit = circuitNumber;
+            circuitInventory.storage.setStackInSlot(0,
+                    circuitNumber == -1 ? ItemStack.EMPTY : IntCircuitBehaviour.stack(circuitNumber));
 
             slot.pushPattern(patternDetails, inputHolder);
             return true;
@@ -558,6 +559,19 @@ public class MEOversizePatternBufferPartMachine extends MEBusPartMachine
         @Override
         public IInput[] getInputs() {
             return inputs.clone();
+        }
+
+        @Override
+        public void pushInputsToExternalInventory(KeyCounter[] inputHolder, PatternInputSink inputSink) {
+            for (var inputList : inputHolder) {
+                for (var input : inputList) {
+                    if (input.getKey() instanceof AEItemKey itemKey &&
+                            IntCircuitBehaviour.isIntegratedCircuit(itemKey.toStack())) {
+                        continue;
+                    }
+                    inputSink.pushInput(input.getKey(), input.getLongValue());
+                }
+            }
         }
 
         @Override

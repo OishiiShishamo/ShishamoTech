@@ -25,6 +25,7 @@ import static shishamo_tech.ShishamoTech.isModLoaded;
 import static shishamo_tech.common.cover.STCovers.*;
 import static shishamo_tech.common.data.STMultiMachines.*;
 import static shishamo_tech.common.machine.ae2.STAE2PartMachines.*;
+import static shishamo_tech.common.machine.electric.STCompressedMachines.*;
 
 public class AssemblerRecipeLoader {
     public static void init(Consumer<FinishedRecipe> consumer) {
@@ -89,6 +90,17 @@ public class AssemblerRecipeLoader {
                 .inputItems(EV_CIRCUITS, 64)
                 .outputItems(PRESS_FREE_INSCRIBER_IV, 1)
                 .duration(65536).EUt(V[IV], 1).save(consumer);
+        ASSEMBLER_RECIPES.recipeBuilder("integrated_ore_processor")
+                .inputItems(COMPRESSED_MACERATOR[LV].asStack(), 64)
+                .inputItems(COMPRESSED_ORE_WASHER[LV].asStack(), 64)
+                .inputItems(COMPRESSED_THERMAL_CENTRIFUGE[LV].asStack(), 64)
+                .inputItems(COMPRESSED_CENTRIFUGE[LV].asStack(), 64)
+                .inputItems(COMPRESSED_SIFTER[LV].asStack(), 64)
+                .inputItems(COMPRESSED_CHEMICAL_BATH[LV].asStack(), 64)
+                .inputItems(COMPRESSED_FORGE_HAMMER[LV].asStack(), 64)
+                .inputItems(LV_CIRCUITS, 64)
+                .outputItems(INTEGRATED_ORE_PROCESSOR, 1)
+                .duration(65536).EUt(V[LV], 1).save(consumer);
         ASSEMBLER_RECIPES.recipeBuilder("ultimate_universal_storage")
                 .inputItems(SUPER_CHEST[LV], 64)
                 .inputItems(SUPER_TANK[LV], 64)
@@ -122,6 +134,7 @@ public class AssemblerRecipeLoader {
                 .circuitMeta(1)
                 .outputItems(ME_STEAM_SUPPLY_ITEM.get())
                 .duration(512).EUt(V[LV], 1).save(consumer);
+
         if (isModLoaded("appflux")) {
             ASSEMBLER_RECIPES.recipeBuilder("me_induction_cover")
                     .inputItems(FLUX_ACCESSOR.asItem())
