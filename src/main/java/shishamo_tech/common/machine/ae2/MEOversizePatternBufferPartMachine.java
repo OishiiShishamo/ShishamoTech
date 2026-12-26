@@ -458,18 +458,17 @@ public class MEOversizePatternBufferPartMachine extends MEBusPartMachine
         if (slot != null) {
             // a gtceu:programmed_circuit is excluded from the autocraft calculation; it only configures
             // the buffer's own circuit number, read from the stored pattern data
-            int circuitNumber = slot.circuitNumber;
+            // a pattern without a specified circuit number (-1) is treated as circuit 0
+            int circuitNumber = slot.circuitNumber == -1 ? 0 : slot.circuitNumber;
 
             // while the machine is operating, only accept input whose circuit number matches the
-            // currently configured one; -1 (pattern without a circuit) and 0 are distinct states,
-            // so mixing circuit / no-circuit patterns must not leak the previous circuit number
+            // currently configured one, so mixing patterns must not leak the previous circuit number
             if (isOperating() && circuitNumber != currentCircuit) {
                 return false;
             }
 
             currentCircuit = circuitNumber;
-            circuitInventory.storage.setStackInSlot(0,
-                    circuitNumber == -1 ? ItemStack.EMPTY : IntCircuitBehaviour.stack(circuitNumber));
+            circuitInventory.storage.setStackInSlot(0, IntCircuitBehaviour.stack(circuitNumber));
 
             slot.pushPattern(patternDetails, inputHolder);
             return true;
